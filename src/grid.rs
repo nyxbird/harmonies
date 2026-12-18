@@ -44,37 +44,46 @@ impl Tile {
 	}
 }
 
-use Tile::*;
-
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 pub struct Hex {
 	pub t: Tile,
 	pub h: u8,
-	pub cube: bool
+	pub cube: bool,
+	pub whis: bool,
+	pub s: Vec<Tile>
 }
 
 impl Hex {
+	// TODO
 	pub fn stack(&self, t: &Tile) -> Option<Hex> {
 		match (*self, *t) {
-			(Hex{cube:true,..}, _) => None,
-			(Hex{t:Empty,..}, t) => Some(Hex::new(t, 1)),
-			(Hex{t:Wood, h:1,..}, Wood) => Some(Hex::new(Wood, 2)),
-			(Hex{t:Wood, h:x@(1|2),..}, Leaf) => Some(Hex::new(Leaf, x+1)),
-			(Hex{t:Rock, h:x@(1|2),..}, Rock) => Some(Hex::new(Rock, x+1)),
-			(Hex{t:Wood|Rock|Brick, h:1,..}, Brick) => Some(Hex::new(Brick, 2)),
+			(Hex{cube:true,..}, _)|(Hex{whis:true,..}, _) => None,
+			(Hex{t:Empty, s..}, t) => Some(Hex::new(t, 1)),
+			(Hex{t:Wood, h:1, s, ..}, Wood) => Some(Hex::new(Wood, 2)),
+			(Hex{t:Wood, h:x@(1|2), s, ..}, Leaf) => Some(Hex::new(Leaf, x+1)),
+			(Hex{t:Rock, h:x@(1|2), s, ..}, Rock) => Some(Hex::new(Rock, x+1)),
+			(Hex{t:Wood|Rock|Brick, h:1, s, ..}, Brick) => Some(Hex::new(Brick, 2)),
 			_ => None
 		}
 	}
 
 	pub fn new(t: Tile, h: u8) -> Hex {
-		Hex{t, h, cube: false}
+		Hex{t, h, cube: false, whis: false}
+	}
+
+	pub fn plus(&self, t: Tile) -> Hex {
+		Hex{t, h:self.h+1, cube:self.cube, whis:self.whis, s}
 	}
 
 	pub fn level(&self) -> char {
-		match self.h {
+		if self.whis {match self.h {
+			1 => '~', 2 => '≈',
+			3 => '≋', _ => ' '
+		}}
+		else {match self.h {
 			1 => '-', 2 => '=',
 			3 => '≡', _ => ' '
-		}
+		}}
 	}
 	
 	pub fn show(&self) -> String {
@@ -88,27 +97,27 @@ impl Hex {
 	}
 
 	pub fn empty() -> Self {
-		Hex{t: Empty, h: 0, cube: false}
+		Hex{t: Empty, h: 0, cube: false, whis: false}
 	}
 }
 
 #[derive(PartialEq)]
-pub enum WaterSide {
-	River,
-	Islands
+pub enum BoardSide {
+	A, // 5x5 regular
+	B, // 7x4 islands
+	C, // ? dry
+	D, // ? hole
 }
-
-use WaterSide::*;
 
 pub struct Grid {
 	pub h: usize, pub w: usize,
 	pub hexes: Vec<Vec<Hex>>,
-	pub side: WaterSide
+	pub side: BoardSide
 }
 
 impl Grid {
 	// standard grids are 5x5 and 7x4
-	pub fn new_rect(h: usize, w: usize, side: WaterSide) -> Self {
+	pub fn new_rect(h: usize, w: usize, side: BoardSide) -> Self {
 		let mut hexes = Vec::with_capacity(h);
 		for i in 0..h {
 			let l = w-if i%2==1 {1} else {0};
@@ -153,7 +162,12 @@ impl Grid {
 		for _ in 0..2 {
 			for _ in 0..6 {
 				let dx2 = x*2+(y%2);
-				let Some(Hex{cube: false,..}) = self.get2x(y, dx2) else {continue};
+				if c.whis {
+					let Some(Hex{whis:false,..}) = self.get2x(y, dx2) else {continue}; 
+				}
+				else {
+					let Some(Hex{cube:false,..}) = self.get2x(y, dx2) else {continue};
+				}
 				let mut yum = true;
 				for &(p, h) in map.iter() {
 					let Some(at) = self.get2x(y+p.0, dx2+p.1) else {
@@ -311,10 +325,22 @@ impl Grid {
 		// water scoring
 		map.insert(Water,
 			match self.side {
-				River => {self.score_river()},
-				Islands => {5*self.groups(|h|h.t != Water).len() as u32}
+				BoardSide::B => {5*self.groups(|h|h.t != Water).len() as u32}
+				_ => {self.score_river()},
 			}
 		);
 		map
+	}
+
+	pub fn score_whis(&self) -> u32 {
+		let mut sum = 0;
+		for row in &self.hexes {
+			for hex in row {
+				if hex.whis {
+					sum += if hex.cube {5} else {2};
+				}
+			}
+		}
+		sum
 	}
 }

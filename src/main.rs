@@ -20,6 +20,9 @@ use crate::{grid::*, draw::*, game::*, util::*, user::*};
 //     - maybe show dino location in soul string?
 // [X] pulse
 // [ ] crescendo (when it comes out)
+// - [X] whispers
+// - [ ] maps
+// - [ ] sanctuaries
 // [ ] melodies (random, selected)
 // high score tracker
 // [ ] just write to a file with options?
@@ -42,6 +45,9 @@ struct Cli {
 	#[arg(short, long)]
 	/// Include the Pulse expansion
 	pulse: bool,
+	#[arg(short, long)]
+	/// Include the Whispers module
+	whispers: bool,
 }
 
 fn main() {
@@ -52,8 +58,8 @@ fn main() {
 		else {cli.a_side};
 	
 	let mut game =
-		if a_side {Game::new(5, 5, WaterSide::River, cli.pulse)}
-		else {Game::new(7, 4, WaterSide::Islands, cli.pulse)};
+		if a_side {Game::new(5, 5, WaterSide::River, cli.pulse, cli.whispers)}
+		else {Game::new(7, 4, WaterSide::Islands, cli.pulse, cli.whispers)};
 
 	if cli.spirit {
 		game.pull_spirits();

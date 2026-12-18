@@ -33,6 +33,9 @@ pub fn draw_score(g: &Game, m: u8) {
 	for (&t, &s) in scores.iter() {
 		print!("{}+{}{}", t.color().ansi(), s, Color::Norm.ansi());
 	}
+	if g.whis {
+		print!("{}+{}{}", Color::Magenta.ansi(), g.grid.score_whis(), Color::Norm.ansi());
+	}
 	if let Some(Score::Spirit(_, desc, _)) = &g.spirit {
 		println!("+{}) {{{}}}", g.score_spirit(), desc);
 	}

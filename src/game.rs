@@ -16,13 +16,14 @@ pub struct Game {
 	pub done: bool,
 	pub cardact: bool,
 	pub spirit: Option<Score>,
-	pub suns: usize
+	pub suns: usize,
+	pub whis: bool,
 }
 
 use Tile::*;
 
 impl Game {
-	pub fn new(y: usize, x: usize, side: WaterSide, use_pulse: bool) -> Game {
+	pub fn new(y: usize, x: usize, side: WaterSide, use_pulse: bool, use_whis: bool) -> Game {
 		let counts = BTreeMap::from([
 			(Wood, 21), (Leaf, 19),
 			(Rock, 23), (Brick, 15),
@@ -36,6 +37,7 @@ impl Game {
 		bag.shuffle(&mut rng);
 		let mut deck = deck();
 		if use_pulse {deck.append(&mut pulse());}
+		if use_whis {deck.append(&mut whispers());}
 		deck.shuffle(&mut rng);
 		let mut shop = vec![];
 		for _ in 0..4 {shop.push(deck.pop().unwrap());}
@@ -47,7 +49,8 @@ impl Game {
 			owned: Vec::new(),
 			score: 0, done: false,
 			cardact: false,
-			spirit: None, suns: 2 
+			spirit: None, suns: 2, 
+			whis: use_whis,
 		};
 		g.new_pools();
 		g

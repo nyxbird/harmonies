@@ -87,7 +87,7 @@ pub fn ask(g: &mut Game, m: u8) -> Option<String> {
 			// trash from shop			
 			if g.cardact {return err("you've already used your card action!");}
 			let Some(i) = pref_filter(p, &g.shop) else {
-				return err("no such card with that prefix!");
+				return err("invalid prefix!");
 			};
 			g.shop.remove(i);
 			if let Some(c) = g.deck.pop() {
@@ -97,15 +97,17 @@ pub fn ask(g: &mut Game, m: u8) -> Option<String> {
 		},
 		[xc@'a'..='j', yc@'1'..='9', p@..]|[p@.., xc@'a'..='j', yc@'1'..='9'] => {
 			let Some(i) = pref_filter(p, &g.owned) else {
-				return err("no such card with that prefix!");
+				return err("invalid prefix!");
 			};
 			let c = g.owned.get_mut(i).unwrap();
 			let y = *yc as usize-'1' as usize; let x = *xc as usize-'a' as usize;
 			if g.grid.valid_cube(y as isize, x as isize, c) {
-				g.grid.hexes[y][x].cube = true;
+				if c.whis {g.grid.hexes[y][x].whis = true;}
+				else {g.grid.hexes[y][x].cube = true;}
 				match &c.score {
 					Score::Cubes(pts) => {g.score += pts[c.cubes];},
 					s@Score::Spirit(..) => {g.spirit = Some(s.clone());}
+					Score::Whisper => {}
 				}
 				c.cubes += 1;
 				if (*c).done() {

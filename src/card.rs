@@ -3,8 +3,8 @@ use crate::{grid::*, util::*};
 #[derive(Clone)]
 pub enum Score {
 	Cubes(Vec<u32>),
-	//Spirit(Box<dyn Fn(Grid)->u32>, String, u8),
 	Spirit(fn(&Grid)->u32, String, usize),
+	Whisper,
 }
 
 pub struct Card {
@@ -12,34 +12,46 @@ pub struct Card {
 	pub reqs: Vec<Hex>,
 	pub score: Score,
 	pub loc: usize,
-	pub cubes: usize
+	pub cubes: usize,
+	pub whis: bool
 }
 
 impl Card {
 	pub fn done(&self) -> bool {
 		match &self.score {
 			Score::Cubes(v) => {self.cubes >= v.len()},
-			Score::Spirit(..) => {self.cubes > 0}
+			Score::Spirit(..) => {self.cubes > 0},
+			Score::Whisper => {self.cubes >= 2},
 		}
 	}
 
 	pub fn new(name: &str, reqs: Vec<(Tile, u8)>, loc: usize, pts: Vec<u32>) -> Self {
 		let mut r = reqs.iter().map(|(t, h)|{Hex::new(*t, *h)}).collect::<Vec<_>>();
 		r[loc].cube = true;
-		Card {name: name.to_string(), reqs: r, score: Score::Cubes(pts), loc, cubes: 0}
+		Card {
+			name: name.to_string(),
+			reqs: r, score: Score::Cubes(pts),
+			loc, cubes: 0, whis: false
+		}
 	}
 
 	pub fn new_spirit(name: &str, reqs: Vec<(Tile, u8)>, loc: usize, spirit: fn(&Grid)->u32, desc: String, sun: usize) -> Self {
-	//pub fn new_spirit<S>(name: &str, reqs: Vec<(Tile, u8)>, loc: usize, spirit: S, desc: String, sun: u8) -> Self
-	//where S: Fn(Grid)->u32 {
 		let mut r = reqs.iter().map(|(t, h)|{Hex::new(*t, *h)}).collect::<Vec<_>>();
 		r[loc].cube = true;
 		Card {
 			name: name.to_string(),
-			reqs: r,
-			//score: Score::Spirit(Box::new(spirit), desc, sun),
-			score: Score::Spirit(spirit, desc, sun),
-			loc, cubes: 0
+			reqs: r, score: Score::Spirit(spirit, desc, sun),
+			loc, cubes: 0, whis: false
+		}
+	}
+
+	pub fn new_whis(name: &str, reqs: Vec<(Tile, u8)>, loc: usize) -> Self {
+		let mut r = reqs.iter().map(|(t, h)|{Hex::new(*t, *h)}).collect::<Vec<_>>();
+		r[loc].whis = true;
+		Card {
+			name: name.to_string(),
+			reqs: r, score: Score::Whisper,
+			loc, cubes: 0, whis: true
 		}
 	}
 
@@ -81,9 +93,12 @@ impl Card {
 				let l = norm_len(desc);
 				for _ in 0..(8-l.min(8)) {lines[3] += "═";}
 				if l < 9 {lines[3] += "╛";}
+			},
+			Score::Whisper => {
+				lines[3] += if self.cubes < 1 {"/"} else {"╌"};
+				lines[3] += "╌/╌╌╌╌╌╯";
 			}
 		}
-
 		lines
 	}
 }
@@ -111,16 +126,16 @@ pub fn deck() -> Vec<Card> {
 		Card::new("Boar",
 			vec![(Brick, 2), (Empty, 0), (Empty, 0), (Leaf, 2), (Empty, 0)], 3,
 			vec![4, 4, 5]),
-		Card::new("Croc",
+		Card::new("Gator", // Crocodile
 			vec![(Empty, 0), (Empty, 0), (Leaf, 3), (Water, 1), (Water, 1)], 4,
 			vec![4, 5, 6]),
-		Card::new("Dsrtfox",
+		Card::new("Fennec", // Desert Fox
 			vec![(Empty, 0), (Empty, 0), (Field, 1), (Rock, 1), (Rock, 1)], 4,
 			vec![4, 5, 6]),
 		Card::new("Duck",
 			vec![(Brick, 2), (Empty, 0), (Empty, 0), (Water, 1), (Empty, 0)], 3,
 			vec![2, 2, 4, 5]),
-		Card::new("Flmngo",
+		Card::new("Flamingo", 
 			vec![(Field, 1), (Field, 1), (Empty, 0), (Water, 1), (Empty, 0)], 3,
 			vec![4, 6, 6]),
 		Card::new("Fish",
@@ -129,10 +144,10 @@ pub fn deck() -> Vec<Card> {
 		Card::new("Frog",
 			vec![(Leaf, 1), (Empty, 0), (Empty, 0), (Water, 1), (Empty, 0)], 3,
 			vec![2, 2, 2, 4, 5]),
-		Card::new("Hdghog",
+		Card::new("Hedgehog", 
 			vec![(Leaf, 2), (Leaf, 2), (Empty, 0), (Brick, 2), (Empty, 0)], 3,
 			vec![5, 7]),
-		Card::new("Kngfshr",
+		Card::new("Toucan", // Kingfisher
 			vec![(Empty, 0), (Water, 1), (Water, 1), (Leaf, 3), (Empty, 0)], 3,
 			vec![5, 6, 7]),
 		Card::new("Koala",
@@ -201,7 +216,7 @@ pub fn deck() -> Vec<Card> {
 // the spirit animals or whatever
 pub fn spirits() -> Vec<Card> {
 	vec![
-		Card::new_spirit("Bttrfly",
+		Card::new_spirit("Moth", // Butterfly??
 			vec![(Water, 1), (Field, 1), (Field, 1), (Water, 1), (Empty, 0)], 1,
 			|g|{5*g.groups(|h|h.t == Field).len() as u32},
 			Field.color().wrap("f+")+":5", 1),
@@ -213,7 +228,7 @@ pub fn spirits() -> Vec<Card> {
 			vec![(Empty, 0), (Empty, 0), (Leaf, 3), (Leaf, 2), (Leaf, 1)], 3,
 			|g|{4*g.count(|h|h.t == Leaf && h.h > 1)},
 			Leaf.color().wrap("=/≡l")+":4", 0),
-		Card::new_spirit("Drgnfly",
+		Card::new_spirit("Mayfly", // Dragonfly?
 			vec![(Empty, 0), (Empty, 0), (Leaf, 2), (Water, 1), (Leaf, 2)], 3,
 			|g|{7*g.groups(|h|h.t == Water).into_iter().filter(|&n|n>1).count() as u32},
 			Water.color().wrap("ww+")+":7", 1),
@@ -250,13 +265,12 @@ pub fn spirits() -> Vec<Card> {
 // animals from the pulse expansion
 pub fn pulse() -> Vec<Card> {
 	vec![
-		Card::new("Prnha",
+		Card::new("Piranha",
 			vec![(Water, 1), (Empty, 0), (Empty, 0), (Leaf, 3), (Empty, 0)], 0,
 			vec![6, 7]),
 		Card::new("Axolotl",
 			vec![(Rock, 2), (Leaf, 2), (Empty, 0), (Water, 1), (Empty, 0)], 3,
 			vec![7, 9]),
-		//TODO: check name
 		Card::new("Wren",
 			vec![(Rock, 1), (Leaf, 1), (Empty, 0), (Brick, 2), (Empty, 0)], 3,
 			vec![4, 6, 7]),
@@ -266,7 +280,7 @@ pub fn pulse() -> Vec<Card> {
 		Card::new("Tiger",
 			vec![(Leaf, 1), (Empty, 0), (Empty, 0), (Rock, 1), (Water, 1)], 0,
 			vec![3, 7, 6]),
-		Card::new("Chmln",
+		Card::new("Iguana", // Chameleon
 			vec![(Field, 1), (Empty, 0), (Empty, 0), (Leaf, 1), (Water, 1)], 3,
 			vec![4, 4, 7]),
 		Card::new("Camel",
@@ -281,6 +295,36 @@ pub fn pulse() -> Vec<Card> {
 		Card::new("Beetle",
 			vec![(Empty, 0), (Empty, 0), (Brick, 2), (Field, 1), (Rock, 1)], 3,
 			vec![5, 7])
+	]
+}
+
+pub fn whispers() -> Vec<Card> {
+	vec![
+		// flowers
+		Card::new_whis("Roses",
+			vec![(Brick, 1), (Empty, 0), (Empty, 0), (Field, 1), (Empty, 0)], 3),
+		Card::new_whis("Daisies",
+			vec![(Wood, 1), (Empty, 0), (Empty, 0), (Field, 1), (Empty, 0)], 3),
+		// statues
+		Card::new_whis("Statue",
+			vec![(Wood, 1), (Empty, 0), (Empty, 0), (Brick, 2), (Empty, 0)], 3),
+		Card::new_whis("Torii",
+			vec![(Leaf, 1), (Empty, 0), (Empty, 0), (Brick, 2), (Empty, 0)], 3),
+		// crystals
+		Card::new_whis("Lapis",
+			vec![(Water, 1), (Empty, 0), (Empty, 0), (Rock, 1), (Empty, 0)], 3),
+		Card::new_whis("Quartz",
+			vec![(Leaf, 2), (Empty, 0), (Empty, 0), (Rock, 1), (Empty, 0)], 3),
+		// mushrooms
+		Card::new_whis("Truffle",
+			vec![(Rock, 1), (Empty, 0), (Empty, 0), (Leaf, 1), (Empty, 0)], 3),
+		Card::new_whis("Morel",
+			vec![(Water, 1), (Empty, 0), (Empty, 0), (Leaf, 2), (Empty, 0)], 3),
+		// coral
+		Card::new_whis("Algae",
+			vec![(Field, 1), (Empty, 0), (Empty, 0), (Water, 1), (Empty, 0)], 3),
+		Card::new_whis("Coral",
+			vec![(Wood, 1), (Empty, 0), (Empty, 0), (Water, 1), (Empty, 0)], 3),
 	]
 }
 
