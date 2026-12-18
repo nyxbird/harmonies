@@ -44,13 +44,15 @@ impl Tile {
 	}
 }
 
+use Tile::*;
+
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 pub struct Hex {
 	pub t: Tile,
 	pub h: u8,
 	pub cube: bool,
 	pub whis: bool,
-	pub s: Vec<Tile>
+	//pub s: Vec<Tile>
 }
 
 impl Hex {
@@ -58,11 +60,11 @@ impl Hex {
 	pub fn stack(&self, t: &Tile) -> Option<Hex> {
 		match (*self, *t) {
 			(Hex{cube:true,..}, _)|(Hex{whis:true,..}, _) => None,
-			(Hex{t:Empty, s..}, t) => Some(Hex::new(t, 1)),
-			(Hex{t:Wood, h:1, s, ..}, Wood) => Some(Hex::new(Wood, 2)),
-			(Hex{t:Wood, h:x@(1|2), s, ..}, Leaf) => Some(Hex::new(Leaf, x+1)),
-			(Hex{t:Rock, h:x@(1|2), s, ..}, Rock) => Some(Hex::new(Rock, x+1)),
-			(Hex{t:Wood|Rock|Brick, h:1, s, ..}, Brick) => Some(Hex::new(Brick, 2)),
+			(Hex{t:Empty, ..}, t) => Some(Hex::new(t, 1)),
+			(Hex{t:Wood, h:1, ..}, Wood) => Some(Hex::new(Wood, 2)),
+			(Hex{t:Wood, h:x@(1|2), ..}, Leaf) => Some(Hex::new(Leaf, x+1)),
+			(Hex{t:Rock, h:x@(1|2), ..}, Rock) => Some(Hex::new(Rock, x+1)),
+			(Hex{t:Wood|Rock|Brick, h:1, ..}, Brick) => Some(Hex::new(Brick, 2)),
 			_ => None
 		}
 	}
@@ -72,7 +74,7 @@ impl Hex {
 	}
 
 	pub fn plus(&self, t: Tile) -> Hex {
-		Hex{t, h:self.h+1, cube:self.cube, whis:self.whis, s}
+		Hex{t, h:self.h+1, cube:self.cube, whis:self.whis}
 	}
 
 	pub fn level(&self) -> char {

@@ -23,7 +23,7 @@ pub struct Game {
 use Tile::*;
 
 impl Game {
-	pub fn new(y: usize, x: usize, side: WaterSide, use_pulse: bool, use_whis: bool) -> Game {
+	pub fn new(y: usize, x: usize, side: BoardSide, use_pulse: bool, use_whis: bool) -> Game {
 		let counts = BTreeMap::from([
 			(Wood, 21), (Leaf, 19),
 			(Rock, 23), (Brick, 15),
@@ -91,7 +91,7 @@ impl Game {
 			if score >= v {suns += 1;}
 			else {break;}
 		}
-		if self.grid.side == WaterSide::Islands {suns += 1;}
+		if self.grid.side == BoardSide::B {suns += 1;}
 		["F", "D", "C", "C+",
 		"B", "B+", "A", "A+",
 		"S", "S+", "H", "H+"][suns].to_string()

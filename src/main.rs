@@ -58,8 +58,8 @@ fn main() {
 		else {cli.a_side};
 	
 	let mut game =
-		if a_side {Game::new(5, 5, WaterSide::River, cli.pulse, cli.whispers)}
-		else {Game::new(7, 4, WaterSide::Islands, cli.pulse, cli.whispers)};
+		if a_side {Game::new(5, 5, BoardSide::A, cli.pulse, cli.whispers)}
+		else {Game::new(7, 4, BoardSide::B, cli.pulse, cli.whispers)};
 
 	if cli.spirit {
 		game.pull_spirits();
